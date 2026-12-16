@@ -1,0 +1,18 @@
+# OmniRoute : routeur IA sur http://localhost:20128 (Claude Code passe par lui)
+# Démarre après FreeLLMAPI, qu'il utilise comme fournisseur gratuit.
+# Logs : journalctl --user -u omniroute -f
+
+[Unit]
+Description=OmniRoute (routeur IA)
+After=network-online.target freellmapi.service
+Wants=freellmapi.service
+
+[Service]
+Type=simple
+Environment=PATH=/usr/bin:%h/.npm-global/bin
+ExecStart=%h/.npm-global/bin/omniroute serve --no-open --no-tray --log
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

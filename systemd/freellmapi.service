@@ -1,0 +1,20 @@
+# FreeLLMAPI : agrège des fournisseurs LLM gratuits derrière http://localhost:3001/v1
+# Dashboard + API servis tous les deux sur le port 3001 (version production).
+# Après une mise à jour du code : cd ~/scientific-ai/freellmapi && npm install && npm run build
+#   puis : systemctl --user restart freellmapi
+
+[Unit]
+Description=FreeLLMAPI (fournisseurs LLM gratuits)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/scientific-ai/freellmapi
+EnvironmentFile=%h/scientific-ai/freellmapi/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node %h/scientific-ai/freellmapi/server/dist/index.js
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
