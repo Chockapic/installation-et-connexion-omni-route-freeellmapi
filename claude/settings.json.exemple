@@ -1,6 +1,9 @@
 {
   "env": {
     "ANTHROPIC_BASE_URL": "http://localhost:20128",
-    "ANTHROPIC_AUTH_TOKEN": "TA_CLE_OMNIROUTE"
+    "ANTHROPIC_AUTH_TOKEN": "TA_CLE_OMNIROUTE",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "opus-puis-gratuit",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-puis-gratuit",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "haiku-puis-gratuit"
   }
 }

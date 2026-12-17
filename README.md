@@ -121,19 +121,28 @@ Identifiants des fournisseurs : `google`, `groq`, `openrouter`, `mistral`, `nvid
    - API Type : Chat Completions
    - Base URL : `http://localhost:3001/v1`
    - Puis **Add Connection** avec la unified key de FreeLLMAPI.
-5. **Combos → Create New**, stratégie `priority`, nom `claude-puis-gratuit` :
-   1. `cc/claude-sonnet-5-5` (ton abonnement)
-   2. `freellm/auto:smart` (chaîne gratuite triée du modèle le plus intelligent au moins
-      intelligent, en sautant les modèles en panne ou sans quota)
-   3. `freellm/auto` (chaîne normale, dernier secours)
+5. **Combos** : crée trois combos (stratégie `priority`), un par niveau de Claude :
+
+   | Combo | 1. Abonnement | 2. Gratuit | 3. Dernier secours |
+   |---|---|---|---|
+   | `opus-puis-gratuit` | `cc/claude-opus-5-5` | `freellm/auto:smart` | `freellm/auto` |
+   | `claude-puis-gratuit` | `cc/claude-sonnet-5-5` | `freellm/auto:smart` | `freellm/auto` |
+   | `haiku-puis-gratuit` | `cc/claude-haiku-5-5` | `freellm/auto:fast` | `freellm/auto` |
+
+   - `freellm/auto:smart` : chaîne gratuite triée du modèle le plus intelligent au moins
+     intelligent, en sautant les modèles en panne ou sans quota.
+   - `freellm/auto:fast` : la même chaîne triée par vitesse, pour les petites tâches de
+     fond de Claude Code.
 
 Quand la requête contient des outils (c'est le cas de Claude Code), FreeLLMAPI ne choisit
 que des modèles qui savent les appeler.
 
-En ligne de commande, la même chose pour le combo :
+En ligne de commande :
 
 ```bash
+omniroute combo create opus-puis-gratuit --strategy priority --models "cc/claude-opus-5-5,freellm/auto:smart,freellm/auto"
 omniroute combo create claude-puis-gratuit --strategy priority --models "cc/claude-sonnet-5-5,freellm/auto:smart,freellm/auto"
+omniroute combo create haiku-puis-gratuit --strategy priority --models "cc/claude-haiku-5-5,freellm/auto:fast,freellm/auto"
 ```
 
 ## 7. Brancher Claude Code
@@ -148,10 +157,13 @@ Vérifie que le JSON est valide :
 jq . ~/.claude/settings.json
 ```
 
-Puis lance :
+Les trois lignes `ANTHROPIC_DEFAULT_*_MODEL` sont indispensables : sans elles, Claude Code
+demande `claude-opus-…`, `claude-sonnet-…` ou `claude-haiku-…`, qu'OmniRoute envoie
+directement à ton abonnement, sans secours gratuit. Avec elles, chaque niveau passe par
+son combo, et un simple `claude` suffit :
 
 ```bash
-claude --model claude-puis-gratuit
+claude
 ```
 
 ## 8. Tester
