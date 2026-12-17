@@ -90,6 +90,24 @@ systemctl --user status freellmapi omniroute
 3. Ajoute des clés gratuites de fournisseurs pour avoir plus de tokens : Gemini (Google AI
    Studio), Groq, OpenRouter, NVIDIA NIM, Cerebras, Mistral, Cohere. Sans clé, seuls
    quelques fournisseurs « keyless » sont actifs.
+   - Mistral exige d'activer un plan (même gratuit) dans sa console, sinon la clé est
+     refusée (« You need a subscription »).
+4. Gemini peut être lent avec les gros prompts de Claude Code. Ajoute dans le `.env` de
+   FreeLLMAPI, puis redémarre le service :
+
+   ```
+   PROVIDER_TIMEOUT_GOOGLE=180000
+   ```
+
+Ajouter des clés sans le dashboard : écris-les dans un fichier JSON (lisible par toi seul),
+démarre FreeLLMAPI une fois avec `FREEAPI_CONFIG_PATH` pointant dessus, puis supprime le
+fichier. Les clés restent chiffrées dans la base.
+
+```json
+{ "keys": [ { "platform": "google", "key": "TA_CLE", "enabled": true } ] }
+```
+
+Identifiants des fournisseurs : `google`, `groq`, `openrouter`, `mistral`, `nvidia`, …
 
 ## 6. Configurer OmniRoute
 
@@ -105,12 +123,17 @@ systemctl --user status freellmapi omniroute
    - Puis **Add Connection** avec la unified key de FreeLLMAPI.
 5. **Combos → Create New**, stratégie `priority`, nom `claude-puis-gratuit` :
    1. `cc/claude-sonnet-5-5` (ton abonnement)
-   2. `freellm/auto` (toute la chaîne gratuite de FreeLLMAPI)
+   2. `freellm/auto:smart` (chaîne gratuite triée du modèle le plus intelligent au moins
+      intelligent, en sautant les modèles en panne ou sans quota)
+   3. `freellm/auto` (chaîne normale, dernier secours)
+
+Quand la requête contient des outils (c'est le cas de Claude Code), FreeLLMAPI ne choisit
+que des modèles qui savent les appeler.
 
 En ligne de commande, la même chose pour le combo :
 
 ```bash
-omniroute combo create claude-puis-gratuit --strategy priority --models "cc/claude-sonnet-5-5,freellm/auto"
+omniroute combo create claude-puis-gratuit --strategy priority --models "cc/claude-sonnet-5-5,freellm/auto:smart,freellm/auto"
 ```
 
 ## 7. Brancher Claude Code
@@ -141,7 +164,7 @@ curl http://localhost:20128/v1/chat/completions \
 ```
 
 Pour tester le basculement sans attendre ta limite, crée un combo dont le premier modèle
-n'existe pas (par exemple `cc/modele-inexistant,freellm/auto`) : la réponse doit venir de
+n'existe pas (par exemple `cc/modele-inexistant,freellm/auto:smart`) : la réponse doit venir de
 FreeLLMAPI. Supprime-le ensuite.
 
 ## À savoir
@@ -150,8 +173,9 @@ FreeLLMAPI. Supprime-le ensuite.
   OmniRoute, ne marchent qu'avec un navigateur automatisé (Playwright) et répondent
   sinon en erreur 503. Ils pilotent le site web de ces services, ce que leurs conditions
   n'autorisent probablement pas.
-- **Qualité** : les modèles gratuits sont en général nettement moins bons que Claude pour
-  du code complexe.
+- **Qualité et vitesse** : les modèles gratuits sont en général nettement moins bons que
+  Claude pour du code complexe, et souvent lents (une à deux minutes par réponse
+  n'est pas rare).
 - **Conditions d'utilisation** : faire passer ton abonnement Claude par un routeur tiers
   peut ne pas respecter les conditions d'Anthropic. Vérifie-les avant de t'y fier.
 - **Si OmniRoute est arrêté**, Claude Code ne répond plus. Relance le service, ou retire
